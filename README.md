@@ -57,3 +57,13 @@ public/               SPA (vanilla ES modules, no build step), PWA manifest + se
 tests/                node:test suites
 docs/                 ARCHITECTURE.md, PHASES.md
 ```
+
+## Static preview (GitHub Pages)
+
+`npm run build:static` writes a server-free copy of the public site to `dist/`. It starts the server on a fresh, empty database, opens every public page in a headless browser (Playwright must be installed), and saves the answers those pages read. The copy:
+
+- shows the same pages in all six languages, with data as of the build;
+- has no sign-in, live scores or live updates;
+- answers forms with a note asking visitors to email info@bifa.ai.
+
+The `--base` option is the folder the site is served from (`/bifa-plus-sports-platform` for GitHub Pages). The published copy lives on the `gh-pages` branch.

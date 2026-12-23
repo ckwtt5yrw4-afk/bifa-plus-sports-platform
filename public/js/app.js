@@ -101,6 +101,10 @@ async function refreshTicker() {
   } catch { el.hidden = true; }
 }
 
+// Path inside the app. A static copy can live in a sub-folder (window.BP_BASE, e.g. '/bifa-plus-sports-platform').
+const BASE = window.BP_BASE || '';
+const curPath = () => (BASE && location.pathname.startsWith(BASE) ? location.pathname.slice(BASE.length) : location.pathname).replace(/\/+$/, '') || '/';
+
 // Desktop sidebar (≥1200px): every section in one place, grouped like a match-day dashboard.
 const ICO = {
   home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
@@ -129,7 +133,7 @@ const ico = (k) => raw(`<svg class="sn-ico" viewBox="0 0 24 24" aria-hidden="tru
 function renderSidenav() {
   const el = document.getElementById('sidenav');
   if (!el) return;
-  const path = location.pathname.replace(/\/+$/, '') || '/';
+  const path = curPath();
   const on = (h) => (h === '/' ? path === '/' : path === h || path.startsWith(`${h}/`));
   const item = ([h, label, k]) => html`<a href="${h}" data-link ${on(h) ? raw('aria-current="page"') : ''}>${ico(k)}<span>${label}</span></a>`;
   const ar = getLang() === 'ar';
@@ -149,7 +153,7 @@ export function navigate(path, replace = false) {
 }
 
 async function route() {
-  const path = location.pathname.replace(/\/+$/, '') || '/';
+  const path = curPath();
   // Fresh <main> per navigation so view-level event listeners never accumulate.
   const old = document.getElementById('main');
   const main = old.cloneNode(false);
@@ -167,8 +171,8 @@ async function route() {
       cleanup = (await mod.render(main, params, ctx)) || null;
     } catch (e) {
       console.error(e);
-      if (e.status === 401) return navigate(`/login?next=${encodeURIComponent(location.pathname)}`, true);
-      if (e.code === 'mfa_required' || e.code === 'mfa_enrollment_required') return navigate(`/mfa?next=${encodeURIComponent(location.pathname)}`, true);
+      if (e.status === 401) return navigate(`/login?next=${encodeURIComponent(curPath())}`, true);
+      if (e.code === 'mfa_required' || e.code === 'mfa_enrollment_required') return navigate(`/mfa?next=${encodeURIComponent(curPath())}`, true);
       main.innerHTML = String(html`<div class="empty"><h2>${e.status === 404 ? '404' : e.status === 403 ? '403' : t('err_generic')}</h2><p>${e.code || ''}</p></div>`);
     }
     main.focus({ preventScroll: true });

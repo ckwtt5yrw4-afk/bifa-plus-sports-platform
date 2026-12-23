@@ -7,7 +7,8 @@
     "start": "node --no-warnings server/index.js",
     "dev": "node --no-warnings --watch server/index.js",
     "create-admin": "node --no-warnings server/scripts/create-admin.js",
-    "test": "node --no-warnings --test tests/*.test.js"
+    "test": "node --no-warnings --test tests/*.test.js",
+    "build:static": "node scripts/build-static.mjs --base /bifa-plus-sports-platform"
   },
   "keywords": [],
   "author": "",
