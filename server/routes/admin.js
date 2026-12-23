@@ -7,7 +7,7 @@ import multer from 'multer';
 import { h, validate, HttpError, audit, slugify, paginate } from '../http.js';
 import { requireRole, hashPassword } from '../auth.js';
 import { json, tx } from '../db.js';
-import { allSettings, setSetting, DEFAULT_SETTINGS } from '../services/settings.js';
+import { allSettings, setSetting, getSetting, DEFAULT_SETTINGS } from '../services/settings.js';
 import * as T from '../services/tournament.js';
 import { SUPPORTED_FORMATS } from '../services/draw.js';
 import { notify, followersOf } from '../services/notifications.js';
@@ -65,6 +65,7 @@ export default function adminRoutes(db) {
     return {
       sports_data: coverage(), football_data_source: footballKeySource(),
       ai_news: { configured: aiConfigured(), env: 'ANTHROPIC_API_KEY' },
+      ai_assistant: { configured: aiConfigured(), enabled: !!getSetting(db, 'assistant.enabled'), env: 'ANTHROPIC_API_KEY' },
       streaming: streamingStatus(),
       payments: { stripe: paymentsConfigured(), env: 'STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET', apple_iap: !!process.env.APPLE_IAP_KEY_ID, google_play: !!process.env.GOOGLE_PLAY_SERVICE_ACCOUNT },
       push: { configured: pushProvider.configured, env: 'VAPID_PRIVATE_KEY / FCM_SERVER_KEY' },

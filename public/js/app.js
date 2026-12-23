@@ -1,4 +1,5 @@
 import { t, getLang, setLang, applyDir, LANGS, L } from './i18n.js';
+import { mountAssistant, updateAssistantLang } from './assistant.js';
 import { get, post, html, raw, esc, subscribe, reconnectRealtime, toast } from './core.js';
 import { liveScore } from './views/components.js';
 // Donate links appear only when an admin has enabled the page (V3 §29: no fundraising CTA before approvals).
@@ -45,6 +46,7 @@ function renderChrome(section) {
   document.getElementById('mainnav').innerHTML = navHtml(false) + String(html`<details class="menu more"><summary ${cur === 'bifa' ? raw('aria-current="page"') : ''}>BIFA+ ▾</summary><div class="card menu-pop">${more.map(([h, k]) => html`<a href="${h}" data-link>${t(k)}</a>`)}</div></details>`);
   document.getElementById('tabbar').innerHTML = navHtml(true);
   fitNav();
+  updateAssistantLang();
   document.getElementById('lang-btn').textContent = `${getLang().toUpperCase()} ▾`;
   document.querySelector('.skip').textContent = L('Skip to content', 'تخطَّ إلى المحتوى');
   const note = document.getElementById('lang-note');
@@ -213,6 +215,7 @@ subscribe('user', (m) => {
   net();
   if (ctx.user) get('/me/notifications').then((n) => { document.getElementById('notif-dot').hidden = !n.unread; }).catch(() => {});
   route();
+  mountAssistant(ctx.config);
   refreshTicker();
   setInterval(refreshTicker, 45000);
   subscribe('live', () => { clearTimeout(window.__tk); window.__tk = setTimeout(refreshTicker, 1500); });

@@ -13,6 +13,9 @@ export const DEFAULT_SETTINGS = {
   'payments.currency': 'AED',
   'news.ai.enabled': true,               // still needs ANTHROPIC_API_KEY; headlines work without it
   'news.ai.model': 'claude-opus-5-5',
+  'assistant.enabled': true,             // BIFA+ chat assistant; still needs ANTHROPIC_API_KEY on the server
+  'assistant.model': 'claude-opus-5-6',
+  'assistant.daily_limit': 2000,         // visitor messages per day, site-wide (cost guard)
   'news.ai.auto_publish_official': true,
   'news.ai.rumor_policy': 'review_queue',      // 'review_queue' | 'discard'
   'news.ai.min_sources_for_confirmed': 2,       // reliable (non-official) sources needed to treat a claim as confirmed

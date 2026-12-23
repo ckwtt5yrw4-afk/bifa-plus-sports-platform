@@ -1,8 +1,9 @@
 // Public, read-only API (no account needed): scores, fixtures, brackets, rankings, news, streams.
 import { Router } from 'express';
-import { h, HttpError, paginate } from '../http.js';
+import { h, HttpError, paginate, rateLimit } from '../http.js';
 import { json } from '../db.js';
-import { allSettings } from '../services/settings.js';
+import { allSettings, getSetting } from '../services/settings.js';
+import { answer, assistantAvailable, cleanHistory } from '../services/assistant.js';
 import * as T from '../services/tournament.js';
 import { engineFor } from '../services/scoring.js';
 import { coverage, providerFor, PROVIDERS } from '../integrations/sportsData.js';
@@ -46,7 +47,7 @@ export default function publicRoutes(db) {
       },
       brand: { name: s['brand.name'], theme: s['brand.theme'], logo: logo.find((l) => l.kind === 'logo') ? `/api/public/brand/${logo.find((l) => l.kind === 'logo').id}` : null, logo_dark: logo.find((l) => l.kind === 'logo_dark') ? `/api/public/brand/${logo.find((l) => l.kind === 'logo_dark').id}` : null },
       locales: s['i18n.locales'],
-      features: { donations_page: !!s['donations.page_enabled'], streaming: s['streaming.enabled'], payments: s['payments.enabled'], paid_registration: s['registration.paid_enabled'] },
+      features: { assistant: assistantAvailable(db), donations_page: !!s['donations.page_enabled'], streaming: s['streaming.enabled'], payments: s['payments.enabled'], paid_registration: s['registration.paid_enabled'] },
       currency: s['payments.currency'],
     });
   });
@@ -224,6 +225,32 @@ export default function publicRoutes(db) {
     res.json(db.prepare(`SELECT s.id,s.title,s.title_ar,s.kind,s.status,s.access,s.scheduled_at,s.sport,s.tournament_id,s.area_id,s.match_id,t.name tournament,a.name area,
         p.price_aed_fils FROM streams s LEFT JOIN tournaments t ON t.id=s.tournament_id LEFT JOIN competition_areas a ON a.id=s.area_id LEFT JOIN products p ON p.id=s.product_id
       WHERE ${where.join(' AND ')} ORDER BY CASE s.status WHEN 'live' THEN 0 WHEN 'scheduled' THEN 1 ELSE 2 END, s.scheduled_at DESC LIMIT 100`).all(...args));
+  }));
+
+  // ── BIFA+ assistant (AI chat). Key stays on the server; tools read only this public API. ──
+  const chatLimiter = rateLimit({ windowMs: 10 * 60e3, max: 20 });
+  let day = '', dayCount = 0;
+  r.post('/assistant', chatLimiter, h(async (req, res) => {
+    if (!assistantAvailable(db)) throw new HttpError(503, 'assistant_unavailable');
+    const messages = cleanHistory(req.body?.messages);
+    if (!messages) throw new HttpError(422, 'invalid_messages');
+    const today = new Date().toISOString().slice(0, 10);
+    if (today !== day) { day = today; dayCount = 0; }
+    if (++dayCount > (getSetting(db, 'assistant.daily_limit') ?? 2000)) throw new HttpError(429, 'assistant_daily_limit');
+    const lang = ['en', 'ar', 'zh', 'pt', 'ru', 'hi'].includes(req.body?.lang) ? req.body.lang : 'en';
+    const base = `http://127.0.0.1:${req.socket.localPort}/api/public`;
+    const fetchPublic = async (p) => {
+      const r2 = await fetch(base + p, { headers: { 'X-Requested-With': 'bifa', 'Accept-Language': 'en' }, signal: AbortSignal.timeout(15000) });
+      if (!r2.ok) throw new Error(`HTTP ${r2.status}`);
+      return r2.json();
+    };
+    try {
+      const out = await answer(db, { messages, lang, fetchPublic });
+      res.json({ reply: out.reply });
+    } catch (e) {
+      console.error('assistant', e.status || '', e.message);
+      throw new HttpError(502, 'assistant_error');
+    }
   }));
 
   // ── Global scores (licensed providers) ──

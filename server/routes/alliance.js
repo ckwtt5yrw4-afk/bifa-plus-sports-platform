@@ -10,15 +10,11 @@ import { STATUS, LEADERSHIP, NETWORK_STATUS, ENGAGEMENT, INTENDED_NOTE, EVENTS, 
 import { HOME, SOURCES, SOURCE_CLASSES, SOURCE_NOTES, POLICY, POLICY_WORDING, MILESTONES, SECTOR_NEWS, FOUNDER, PORTFOLIO, PORTFOLIO_NOTE, COOPERATION, GLOBAL_NEED, IDENTITY } from '../services/masterContent.js';
 import { createDonationCheckout, paymentsConfigured } from '../integrations/payments.js';
 
-export default function allianceRoutes(db) {
-  const r = Router();
-  const formLimiter = rateLimit({ windowMs: 60 * 60e3, max: 20 });
-  const admin = requireRole('admin');
-
-  r.get('/public/alliance', h((req, res) => {
+/** Everything the public BIFA+ pages show (also the AI assistant's knowledge). */
+export function alliancePayload(db) {
     const nations = db.prepare(`SELECT n.*, (SELECT COUNT(*) FROM venues v WHERE v.country=n.code) venues,
         (SELECT COALESCE(SUM(capacity),0) FROM venues v WHERE v.country=n.code) seats FROM nations n WHERE member=1 ORDER BY sort`).all();
-    res.json({
+    return {
       nations, regions: REGIONS, about: ABOUT, profiles: COUNTRY_PROFILES, affiliations: AFFILIATIONS, mfii: MFII, brics_sport: BRICS_SPORT,
       status_labels: STATUS, leadership: LEADERSHIP, network_status: NETWORK_STATUS, engagement: ENGAGEMENT, intended_note: INTENDED_NOTE,
       events: EVENTS.map((e) => ({ ...e, all_countries: eventCountries(e) })), campaign: CAMPAIGN, iabrics_leaders: IABRICS_LEADERS, contact: CONTACT, people: PEOPLE,
@@ -28,8 +24,15 @@ export default function allianceRoutes(db) {
       venues: db.prepare('SELECT COUNT(*) n FROM venues').get().n,
       donations_available: !!getSetting(db, 'donations.page_enabled') && !!getSetting(db, 'payments.enabled') && paymentsConfigured(),
       donations_page: !!getSetting(db, 'donations.page_enabled'),
-    });
-  }));
+    };
+}
+
+export default function allianceRoutes(db) {
+  const r = Router();
+  const formLimiter = rateLimit({ windowMs: 60 * 60e3, max: 20 });
+  const admin = requireRole('admin');
+
+  r.get('/public/alliance', h((req, res) => res.json(alliancePayload(db))));
 
   r.get('/public/venues', h((req, res) => {
     const where = [];

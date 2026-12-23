@@ -5,6 +5,7 @@ A multilingual (English / Arabic, full RTL) sports platform. It combines:
 - licensed global scores
 - official UAE tournament administration (registration → draws → scheduling → live scoring → verification → rankings)
 - an AI newsroom that publishes only verified news
+- a BIFA+ assistant: an AI chat agent for visitors, in all six site languages
 - live and on-demand video with admin-controlled monetisation
 - personalised "My Sports" feeds and alerts
 
@@ -30,10 +31,21 @@ npm test                           # engine unit tests + end-to-end API acceptan
 |---|---|---|
 | Global football scores | `FOOTBALL_DATA_API_KEY` | Global Scores shows a setup notice and the coverage table |
 | AI newsroom | `ANTHROPIC_API_KEY` | Feeds are still monitored and stored; editors publish manually |
+| BIFA+ assistant (AI chat) | `ANTHROPIC_API_KEY` (same key) | The chat button is not shown |
 | Managed live streaming | `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET` | Admins register any RTMP ingest plus an HLS playback URL manually |
 | Web payments (AED) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Free streams and 100 % promo codes only |
 | Mobile store purchases | `APPLE_IAP_KEY_ID`, `GOOGLE_PLAY_SERVICE_ACCOUNT` | Receipts are rejected (no entitlement is granted unverified) |
 | Push notifications | `VAPID_PRIVATE_KEY` / `FCM_SERVER_KEY` | In-app and real-time (WebSocket) notifications only |
+
+## BIFA+ assistant
+
+A chat button ("Ask BIFA+") appears on every page once `ANTHROPIC_API_KEY` is set on the server. The key never reaches the browser.
+
+- **What it knows:** everything the public BIFA+ pages show (about, founder, member countries, programmes, partners, events, knowledge hub). This is sent as a cached prompt, so repeat questions are cheap.
+- **What it looks up:** published news, BIFA+ tournaments, live and upcoming matches, official rankings, venues, public search and licensed global scores. It uses the site's own public API, so it sees only what any visitor can see.
+- **Rules (in `server/services/assistant.js`):** it never invents scores or statistics, it keeps status labels such as "documented", "planned" and "confirmed" as they are, it doesn't ask for personal data, and it replies in the visitor's language.
+- **Settings:** `assistant.enabled` (on/off), `assistant.model` (default `claude-opus-5-6`), `assistant.daily_limit` (visitor messages per day, site-wide; default 2000). Each visitor is also limited to 20 messages per 10 minutes.
+- **Static preview:** there's no server, so the assistant is not shown there.
 
 ## Repository layout
 
