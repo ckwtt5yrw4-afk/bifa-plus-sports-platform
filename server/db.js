@@ -1,4 +1,5 @@
 import { seedNewsSources } from './services/newsSources.js';
+import { seedOfficialNews } from './services/officialNews.js';
 import { DatabaseSync } from 'node:sqlite';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,6 +52,7 @@ function seedReference(db) {
   CALENDAR.forEach((c, i) => cal.run(c.country, c.title, c.title_ar, c.sport, c.venue, c.dates, c.status, i));
   const set = db.prepare('INSERT OR IGNORE INTO settings(key,value) VALUES (?,?)');
   for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) set.run(k, JSON.stringify(v));
+  seedOfficialNews(db); // BIFA official news, with sources (inserted once; newsroom edits are kept)
 }
 
 /** Run fn inside a transaction. */

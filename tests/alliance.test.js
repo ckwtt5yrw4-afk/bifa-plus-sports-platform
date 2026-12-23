@@ -150,3 +150,22 @@ test('news automation: default feeds seeded, CDATA/entity feeds parse, headlines
   assert.ok(h.items.every((x) => /^https:\/\//.test(x.url) && x.source && /T.*Z$/.test(x.published_at)));
   assert.ok(Date.parse(h.items[0].published_at) >= Date.parse(h.items[1].published_at));
 });
+
+test('official BIFA news ships published, sourced and editorial; seeding keeps newsroom edits', async () => {
+  const list = (await call('GET', '/api/public/news?limit=40')).body;
+  const slugs = list.map((a) => a.slug);
+  for (const s of ['bifa-signs-cooperation-agreements-2024', 'bifa-appoints-china-representative', 'bifa-announces-india-chapter', 'fatum-world-premiere-moscow-2021']) assert.ok(slugs.includes(s), s);
+  for (const a of list) {
+    const full = (await call('GET', `/api/public/news/${a.slug}`)).body;
+    assert.ok(full.sources.length >= 1, `${a.slug} has a source`);
+    assert.equal(full.origin, 'editorial');
+    assert.ok(['official', 'confirmed'].includes(full.verification));
+    assert.ok(full.title_ar && full.summary_ar, `${a.slug} has Arabic`);
+  }
+  // A newsroom correction survives a restart (seeding never overwrites).
+  db.prepare("UPDATE articles SET title_en='Edited' WHERE slug='bifa-announces-india-chapter'").run();
+  const { seedOfficialNews } = await import('../server/services/officialNews.js');
+  seedOfficialNews(db);
+  assert.equal(db.prepare("SELECT title_en FROM articles WHERE slug='bifa-announces-india-chapter'").get().title_en, 'Edited');
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM articles WHERE slug='bifa-announces-india-chapter'").get().n, 1);
+});
