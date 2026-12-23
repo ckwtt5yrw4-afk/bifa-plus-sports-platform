@@ -633,29 +633,6 @@ html[lang="ar"] .policy-date span { font-family: var(--font-ar); }
 .hl-meta { font-size: 12px; color: var(--muted); }
 .hl-meta strong { color: var(--text); }
 
-/* ── Desktop sidebar layout (≥1200px). Sticky, full viewport height – the background never ends mid-page. ── */
-.sidenav { display: none; }
-@media (min-width: 1200px) {
-  body { display: grid; grid-template-columns: 248px minmax(0, 1fr); }
-  body > * { grid-column: 1 / -1; }
-  body > .sidenav { grid-column: 1; display: flex; flex-direction: column; position: sticky; top: 60px; align-self: start; height: calc(100vh - 60px); overflow-y: auto;
-    background: var(--surface); border-inline-end: 1px solid var(--border); padding: 18px 14px 16px; }
-  body > main { grid-column: 2; width: 100%; padding: 24px 28px; }
-  .mainnav { display: none !important; }
-}
-.sn { display: grid; gap: 2px; }
-.sn a, .sn-find { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px;
-  background: none; border: 0; font-family: inherit; cursor: pointer; text-align: start; position: relative; }
-.sn a:hover, .sn-find:hover { background: var(--surface-2); color: var(--text); }
-.sn a[aria-current="page"] { background: #000; color: #fff; }
-.sn a[aria-current="page"]::after { content: ''; position: absolute; inset-inline-end: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
-:root[data-theme="dark"] .sn a[aria-current="page"] { background: var(--navy); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sn a[aria-current="page"] { background: var(--navy); } }
-.sn-ico { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.sn-title { margin: 18px 12px 6px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 11px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-html[lang="ar"] .sn-title { letter-spacing: 0; }
-.sn-foot { margin: auto 12px 0; padding-top: 20px; font-size: 11px; color: var(--muted); letter-spacing: .08em; text-transform: uppercase; line-height: 1.7; }
-
 /* Home: entry cards, match centre + UAE calendar panels */
 .hero-date { color: #9a9a92; letter-spacing: .12em; font-weight: 600; }
 .entry-cards { display: grid; gap: 14px; margin-top: 16px; grid-template-columns: 1fr; }
@@ -795,3 +772,19 @@ html:is([lang="ru"], [lang="hi"], [lang="zh"]) :is(h1, h2, h3, .hero-title, .mai
 html:is([lang="hi"], [lang="zh"]) :is(h1, h2, .hero-title) { line-height: 1.3; }
 /* Letter-spacing breaks Devanagari conjuncts and looks wrong in Chinese. */
 html:is([lang="hi"], [lang="zh"]) * { letter-spacing: 0 !important; }
+
+/* ── Top menu (no sidebar). Items never wrap; if a language's labels don't fit, tighten, then fall back to the bottom tab bar. ── */
+.mainnav { min-width: 0; }
+.mainnav a, .mainnav .more summary { white-space: nowrap; }
+html.nav-tight .mainnav a, html.nav-tight .mainnav .more summary { font-size: 13px; padding-inline: 6px; letter-spacing: .02em; }
+html.nav-tight .brand-sub { display: none; }
+@media (min-width: 900px) {
+  html.nav-narrow .mainnav { display: none; }
+  html.nav-narrow .tabbar { display: grid; }
+  html.nav-narrow body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+}
+/* Cards never grow wider than their grid column (long translated labels wrap instead). */
+.grid > * { min-width: 0; }
+.aff > :not(.aff-logo):not(.aff-mark) { min-width: 0; }
+.aff h3 { overflow-wrap: anywhere; }
+.aff .status { white-space: normal; }
