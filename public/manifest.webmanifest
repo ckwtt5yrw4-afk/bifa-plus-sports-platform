@@ -1,0 +1,9 @@
+{
+  "name": "BIFA Plus",
+  "short_name": "BIFA Plus",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#334155",
+  "icons": [{ "src": "/img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

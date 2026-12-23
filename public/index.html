@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>BIFA Plus</title>
+  <meta name="description" content="BIFA Plus – global scores, UAE tournaments, sports news and live video.">
+  <meta name="theme-color" content="#000000">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/img/brand/bifa-star-black.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="setup-banner" class="banner" hidden></div>
+  <header class="topbar">
+    <a href="/" class="brand" data-link aria-label="BIFA Plus home" id="brand-mark"></a>
+    <nav class="mainnav" aria-label="Primary" id="mainnav"></nav>
+    <div class="top-actions">
+      <button class="icon-btn" id="search-btn" aria-label="Search">⌕</button>
+      <details class="menu lang-menu" id="lang-menu"><summary class="chip" id="lang-btn" aria-label="Language">EN ▾</summary><div class="card menu-pop" id="lang-pop" role="menu"></div></details>
+      <a class="icon-btn" id="notif-btn" href="/my/notifications" data-link aria-label="Notifications" hidden>🔔<span class="dot" id="notif-dot" hidden></span></a>
+      <div id="account"></div>
+    </div>
+  </header>
+  <div id="ticker" class="ticker" hidden aria-label="Live scores"></div>
+  <div id="offline" class="banner warn" hidden></div>
+  <div id="lang-note" class="lang-note" hidden></div>
+  <aside class="sidenav" id="sidenav" aria-label="Sections"></aside>
+  <main id="main" tabindex="-1"></main>
+  <footer id="foot" class="foot"></footer>
+  <nav class="tabbar" aria-label="Primary mobile" id="tabbar"></nav>
+  <dialog id="search-dlg" aria-label="Search">
+    <form method="dialog" class="search-form"><input id="search-input" type="search" autocomplete="off"><button class="icon-btn" aria-label="Close">✕</button></form>
+    <div id="search-results"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
