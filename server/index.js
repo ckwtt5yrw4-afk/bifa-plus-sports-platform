@@ -17,6 +17,7 @@ import refereeRoutes from './routes/referee.js';
 import allianceRoutes from './routes/alliance.js';
 import { parseWebhook } from './integrations/payments.js';
 import { setFootballDataKey } from './integrations/sportsData.js';
+import { setAnthropicKey } from './integrations/anthropicKey.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -104,6 +105,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const db = openDb();
   const storedKey = getSetting(db, 'secret.football_data_key');
   if (storedKey && !process.env.FOOTBALL_DATA_API_KEY) setFootballDataKey(storedKey);
+  setAnthropicKey(getSetting(db, 'secret.anthropic_key'));
   const app = createApp(db);
   const server = http.createServer(app);
   attachRealtime(server, db);

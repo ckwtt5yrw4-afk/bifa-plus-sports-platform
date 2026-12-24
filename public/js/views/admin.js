@@ -286,18 +286,31 @@ const MODS = {
   },
 
   async integrations(el, { reload }) {
-    const fd = await get('/admin/integrations/football-data');
+    const [fd, ai] = await Promise.all([get('/admin/integrations/football-data'), get('/admin/integrations/anthropic')]);
     el.innerHTML = String(html`<h1>Integrations</h1>
+      <section class="card stack"><div class="spread"><h2 style="margin:0">✦ AI (Claude) – BIFA+ assistant and AI newsroom</h2>${ai.configured ? html`<span class="badge ok">connected${ai.source === 'environment' ? ' (server environment)' : ''}</span>` : html`<span class="badge warn">setup required</span>`}</div>
+        <p class="small muted">Powers the "Ask BIFA+" chat for visitors and the AI newsroom summaries. Usage is billed to your Claude account. Visitors are limited to 20 messages per 10 minutes, plus a site-wide daily limit (Settings → assistant.daily_limit).</p>
+        <ol class="small"><li>Sign in at <a href="https://platform.claude.com" target="_blank" rel="noopener">platform.claude.com</a> and add billing credit.</li><li>Open <strong>API Keys</strong> and create a key (it starts with <code>sk-ant-</code>).</li><li>Paste it below and press <strong>Save & test</strong>. The key is checked, stored on the server only and never shown again.</li></ol>
+        <div id="aif"></div>
+        ${ai.configured ? html`<div class="row"><button class="btn" data-action="aitest">Test connection</button>
+          <button class="btn" data-action="aitoggle">${ai.assistant_enabled ? 'Turn the assistant off' : 'Turn the assistant on'}</button>
+          ${ai.source === 'admin' ? html`<button class="btn danger" data-action="airemove">Remove key</button>` : ''}</div>
+          <p class="small">Assistant: <strong>${ai.assistant_enabled ? 'on – the Ask BIFA+ button is shown on every page' : 'off – the button is hidden'}</strong> · Model: <code>${ai.model}</code></p><div id="aiout" class="small"></div>` : ''}
+      </section>
       <section class="card stack"><div class="spread"><h2 style="margin:0">⚽ football-data.org</h2>${fd.configured ? html`<span class="badge ok">connected${fd.source === 'environment' ? ' (server environment)' : ''}</span>` : html`<span class="badge warn">setup required</span>`}</div>
         <p class="small muted">Licensed football fixtures, live scores and standings for Global Scores. Free plan: Champions League, Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Eredivisie, Primeira Liga, Championship, Brasileirão, World Cup and Euros.</p>
         <ol class="small"><li>Open <a href="https://www.football-data.org/client/register" target="_blank" rel="noopener">football-data.org/client/register</a> and create a free account.</li><li>Copy the <strong>API token</strong> from the confirmation email (or your account page).</li><li>Paste it below and press <strong>Save & test</strong>. The key is stored on the server only and never shown to visitors.</li></ol>
         <div id="fdf"></div>
         ${fd.configured ? html`<div class="row"><button class="btn" data-action="test">Test connection</button>${fd.source === 'admin' ? html`<button class="btn danger" data-action="remove">Remove key</button>` : ''}<a class="btn" href="/global" data-link>Open Global Scores →</a></div><div id="out" class="small"></div>` : ''}
       </section>`);
+    if (ai.source !== 'environment') el.querySelector('#aif').append(form({ fields: [{ name: 'api_key', label: ai.configured ? 'Replace API key' : 'Claude API key', type: 'password', required: true, autocomplete: 'off', dir: 'ltr' }], submit: 'Save & test', onSubmit: async (v) => { const r = await put('/admin/integrations/anthropic', v); toast(`Connected ✓ – ${r.test.name || r.test.model}`); reload(); } }));
     if (fd.source !== 'environment') el.querySelector('#fdf').append(form({ fields: [{ name: 'api_key', label: 'API token', type: 'password', required: true, autocomplete: 'off', dir: 'ltr' }], submit: 'Save & test', onSubmit: async (v) => { const r = await put('/admin/integrations/football-data', v); toast(`Connected ✓ – ${r.test.competitions} competitions available`); reload(); } }));
     actions(el, {
       test: async () => { const r = await post('/admin/integrations/football-data/test'); el.querySelector('#out').textContent = `✓ Working – ${r.competitions} competitions: ${r.sample.join(', ')}`; },
       remove: async () => { if (confirm('Remove the football-data.org key?')) { await put('/admin/integrations/football-data', {}); reload(); } },
+      aitest: async () => { const r = await post('/admin/integrations/anthropic/test'); el.querySelector('#aiout').textContent = `✓ Working – ${r.name || r.model} is available`; },
+      aitoggle: async () => { await put('/admin/settings', { 'assistant.enabled': !ai.assistant_enabled }); toast(ai.assistant_enabled ? 'Assistant turned off' : 'Assistant turned on'); reload(); },
+      airemove: async () => { if (confirm('Remove the Claude API key? The assistant and AI newsroom will stop.')) { await put('/admin/integrations/anthropic', {}); reload(); } },
     });
   },
 

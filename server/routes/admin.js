@@ -15,6 +15,8 @@ import { announceArticle, pollSources, processClusters, aiConfigured } from '../
 import { STREAM_PROVIDERS, streamingStatus } from '../integrations/streaming.js';
 import { paymentsConfigured, refund as providerRefund } from '../integrations/payments.js';
 import { coverage, footballData, setFootballDataKey, footballKeySource } from '../integrations/sportsData.js';
+import Anthropic from '@anthropic-ai/sdk';
+import { setAnthropicKey, anthropicKeySource, anthropicClientOptions, looksLikeAnthropicKey } from '../integrations/anthropicKey.js';
 import { pushProvider } from '../integrations/push.js';
 import { publish } from '../realtime.js';
 
@@ -64,8 +66,8 @@ export default function adminRoutes(db) {
   function integrationStatus() {
     return {
       sports_data: coverage(), football_data_source: footballKeySource(),
-      ai_news: { configured: aiConfigured(), env: 'ANTHROPIC_API_KEY' },
-      ai_assistant: { configured: aiConfigured(), enabled: !!getSetting(db, 'assistant.enabled'), env: 'ANTHROPIC_API_KEY' },
+      ai_news: { configured: aiConfigured(), source: anthropicKeySource(), env: 'ANTHROPIC_API_KEY' },
+      ai_assistant: { configured: aiConfigured(), source: anthropicKeySource(), enabled: !!getSetting(db, 'assistant.enabled'), env: 'ANTHROPIC_API_KEY' },
       streaming: streamingStatus(),
       payments: { stripe: paymentsConfigured(), env: 'STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET', apple_iap: !!process.env.APPLE_IAP_KEY_ID, google_play: !!process.env.GOOGLE_PLAY_SERVICE_ACCOUNT },
       push: { configured: pushProvider.configured, env: 'VAPID_PRIVATE_KEY / FCM_SERVER_KEY' },
@@ -652,6 +654,43 @@ export default function adminRoutes(db) {
   r.post('/integrations/football-data/test', admin, h(async (req, res) => {
     if (!footballData.configured()) throw new HttpError(422, 'not_configured');
     try { res.json(await footballData.test()); } catch (e) { throw new HttpError(502, 'football_data_error', e.message); }
+  }));
+
+  // ── Integrations: Claude API (AI newsroom + BIFA+ assistant) ──
+  // Checking a key only reads the model's details (no tokens used, nothing billed).
+  const testAnthropic = async (opts) => {
+    const model = getSetting(db, 'assistant.model') || 'claude-opus-5-6';
+    const m = await new Anthropic({ ...opts, maxRetries: 0, timeout: 20000 }).models.retrieve(model);
+    return { model: m.id, name: m.display_name };
+  };
+  const anthropicError = (e) => (e instanceof Anthropic.AuthenticationError ? 'The key was not accepted. Check that you copied it fully.'
+    : e instanceof Anthropic.PermissionDeniedError ? 'This key is not allowed to use the model.'
+    : e instanceof Anthropic.NotFoundError ? 'The selected model is not available for this key.'
+    : e instanceof Anthropic.APIConnectionError ? 'Could not reach the Claude API from this server.' : 'The Claude API returned an error.');
+  r.get('/integrations/anthropic', admin, (req, res) => res.json({
+    configured: aiConfigured(), source: anthropicKeySource(),
+    assistant_enabled: !!getSetting(db, 'assistant.enabled'), model: getSetting(db, 'assistant.model'),
+  }));
+  r.put('/integrations/anthropic', admin, h(async (req, res) => {
+    const api_key = String(req.body?.api_key || '').trim();
+    if (!api_key) {
+      db.prepare("DELETE FROM settings WHERE key='secret.anthropic_key'").run();
+      setAnthropicKey(null);
+      audit(db, req, 'integration.anthropic_removed');
+      return res.json({ configured: aiConfigured(), source: anthropicKeySource() });
+    }
+    if (anthropicKeySource() === 'environment') throw new HttpError(409, 'key_set_in_server_environment');
+    if (!looksLikeAnthropicKey(api_key)) throw new HttpError(422, 'key_format_looks_wrong', 'A Claude API key starts with sk-ant-');
+    let test;
+    try { test = await testAnthropic({ apiKey: api_key }); } catch (e) { throw new HttpError(422, 'anthropic_rejected_key', anthropicError(e)); }
+    setSetting(db, 'secret.anthropic_key', api_key, req.user.id);
+    setAnthropicKey(api_key);
+    audit(db, req, 'integration.anthropic_connected', null, null, { model: test.model }); // never log the key
+    res.json({ configured: true, source: 'admin', test });
+  }));
+  r.post('/integrations/anthropic/test', admin, h(async (req, res) => {
+    if (!aiConfigured()) throw new HttpError(422, 'not_configured');
+    try { res.json(await testAnthropic(anthropicClientOptions())); } catch (e) { throw new HttpError(502, 'anthropic_error', anthropicError(e)); }
   }));
 
   // ── Settings & branding ──

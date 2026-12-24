@@ -5,12 +5,13 @@
 //   rankings, venues, search, licensed global scores). It can only see what any visitor can see:
 //   no accounts, no private athlete data, minors' data stays protected by the public endpoints.
 // • Rules: never invent scores, results or statistics; say so when data is missing; link to site pages.
-// • The API key stays on the server (ANTHROPIC_API_KEY). The browser never sees it.
+// • The API key stays on the server (ANTHROPIC_API_KEY or Admin → Integrations). The browser never sees it.
 import Anthropic from '@anthropic-ai/sdk';
 import { createHash } from 'node:crypto';
 import { getSetting } from './settings.js';
 import { aiConfigured } from './newsroom.js';
 import { alliancePayload } from '../routes/alliance.js';
+import { anthropicClientOptions } from '../integrations/anthropicKey.js';
 
 const LANG_NAMES = { en: 'English', ar: 'Arabic', zh: 'Chinese (Simplified)', pt: 'Portuguese', ru: 'Russian', hi: 'Hindi' };
 const MAX_TURNS = 16;          // messages kept from the visitor's history
@@ -125,7 +126,7 @@ export function cleanHistory(messages) {
   return out;
 }
 
-let clientFactory = () => new Anthropic();
+let clientFactory = () => new Anthropic(anthropicClientOptions());
 export const setAssistantClient = (f) => { clientFactory = f; };   // tests inject a fake client
 
 let pack = { hash: '', text: '' };

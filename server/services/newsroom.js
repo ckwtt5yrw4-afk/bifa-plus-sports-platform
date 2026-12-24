@@ -9,6 +9,7 @@
 //   • A transfer is only ever labelled `transfer_official` when verification is official/confirmed.
 //   • BIFA Plus official/tournament announcements are never auto-published.
 import Anthropic from '@anthropic-ai/sdk';
+import { anthropicKeySource, anthropicClientOptions } from '../integrations/anthropicKey.js';
 import { XMLParser } from 'fast-xml-parser';
 import { json, tx } from '../db.js';
 import { getSetting } from './settings.js';
@@ -126,7 +127,7 @@ Tags: lowercase entity names (clubs, athletes, competitions) useful for personal
 
 export async function summarise(db, items) {
   const model = getSetting(db, 'news.ai.model') || 'claude-opus-5-5';
-  const client = new Anthropic();
+  const client = new Anthropic(anthropicClientOptions());
   const input = items.map((i, n) => `[${n + 1}] Source: ${i.source_name} (${i.trust_level})\nHeadline: ${i.title}\nExcerpt: ${i.excerpt || '—'}\nURL: ${i.url}`).join('\n\n');
   const resp = await client.beta.messages.create({
     model,
@@ -143,7 +144,7 @@ export async function summarise(db, items) {
   return { ...JSON.parse(block.text), model: resp.model };
 }
 
-export const aiConfigured = () => !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+export const aiConfigured = () => !!anthropicKeySource();
 
 /** Process detected clusters. `summariser` is injectable for tests. */
 export async function processClusters(db, { summariser = summarise } = {}) {

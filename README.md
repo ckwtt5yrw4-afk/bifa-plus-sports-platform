@@ -31,7 +31,7 @@ npm test                           # engine unit tests + end-to-end API acceptan
 |---|---|---|
 | Global football scores | `FOOTBALL_DATA_API_KEY` | Global Scores shows a setup notice and the coverage table |
 | AI newsroom | `ANTHROPIC_API_KEY` | Feeds are still monitored and stored; editors publish manually |
-| BIFA+ assistant (AI chat) | `ANTHROPIC_API_KEY` (same key) | The chat button is not shown |
+| BIFA+ assistant (AI chat) | `ANTHROPIC_API_KEY` (same key), or paste it in Admin → Integrations | The chat button is not shown |
 | Managed live streaming | `MUX_TOKEN_ID`, `MUX_TOKEN_SECRET` | Admins register any RTMP ingest plus an HLS playback URL manually |
 | Web payments (AED) | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Free streams and 100 % promo codes only |
 | Mobile store purchases | `APPLE_IAP_KEY_ID`, `GOOGLE_PLAY_SERVICE_ACCOUNT` | Receipts are rejected (no entitlement is granted unverified) |
@@ -39,7 +39,7 @@ npm test                           # engine unit tests + end-to-end API acceptan
 
 ## BIFA+ assistant
 
-A chat button ("Ask BIFA+") appears on every page once `ANTHROPIC_API_KEY` is set on the server. The key never reaches the browser.
+A chat button ("Ask BIFA+") appears on every page once a Claude API key is connected: either paste it in **Admin → Integrations → AI (Claude)** (checked, then stored on the server only), or set `ANTHROPIC_API_KEY` on the server, which takes priority. The key never reaches the browser. The same page has the on/off switch.
 
 - **What it knows:** everything the public BIFA+ pages show (about, founder, member countries, programmes, partners, events, knowledge hub). This is sent as a cached prompt, so repeat questions are cheap.
 - **What it looks up:** published news, BIFA+ tournaments, live and upcoming matches, official rankings, venues, public search and licensed global scores. It uses the site's own public API, so it sees only what any visitor can see.
